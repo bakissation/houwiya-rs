@@ -2,7 +2,7 @@ use crate::text;
 use crate::{IdError, Parsed};
 
 /// The parts of a NIF.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub struct Nif {
     /// The 15 digits of the law.
@@ -10,6 +10,8 @@ pub struct Nif {
     /// What follows them on papers, for an establishment: up to 5 digits.
     pub extension: Option<String>,
 }
+
+no_digits!(Nif);
 
 /// Reads a NIF, the tax number: 15 to 20 digits.
 ///

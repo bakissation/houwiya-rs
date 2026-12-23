@@ -10,6 +10,9 @@ import { answer, same } from './check.mjs';
 const NIF_LENGTH = 'NIF must be 15 to 20 digits';
 const NIS_LENGTH = 'NIS must be 15 digits (or 18 for a secondary establishment)';
 const NIN_LENGTH = 'NIN must be 18 digits';
+const NIN_KEY = 'Invalid NIN key';
+const NSS_LENGTH = 'Social security number must be 12 digits';
+const NSS_KEY = 'Invalid social security number key';
 const RC_FORMAT = 'Unrecognized RC format (expected an A/B (or أ/ب) marker and a number)';
 const CNAS_LENGTH = 'CNAS employer number must be 10 digits';
 const RIB_LENGTH = 'RIB must be 20 digits';
@@ -64,6 +67,7 @@ const reader = (fn) => (text, normalized, ...rest) => {
 const nif = reader('parseNif');
 const nis = reader('parseNis');
 const nin = reader('parseNin');
+const nss = reader('parseNss');
 const rc = reader('parseRc');
 const cnas = reader('parseCnasEmployer');
 const rib = reader('parseRib');
@@ -72,6 +76,8 @@ const iban = reader('parseIban');
 const computed = (value) => (/^\d\d$/.test(value) ? { value } : { error: value });
 const ribKey = (agency, account, value) => ({ fn: 'computeRibKey', args: { agency, account }, expect: computed(value) });
 const ccpKey = (account, value) => ({ fn: 'computeCcpKey', args: { account }, expect: computed(value) });
+const ninKey = (first16, value) => ({ fn: 'computeNinKey', args: { first16 }, expect: computed(value) });
+const nssKey = (first10, value) => ({ fn: 'computeNssKey', args: { first10 }, expect: value === null ? { value } : computed(value) });
 const lookup = (code, value) => ({ fn: 'lookupWilaya', args: { code }, expect: { value } });
 const format = (fn) => (text, value) => ({ fn, args: { text }, expect: { value } });
 const formatRib = format('formatRib');
@@ -80,14 +86,16 @@ const formatIban = format('formatIban');
 const NIF = '100020003000407';
 const NIS = '000016101010101';
 const NIS_PARTS = { wilaya: ALGER, communeCode: '10' };
-const MAN = '100019999000420107';
+const MAN = '100019999000420109';
 const MAN_PARTS = {
-  sex: 'male', indications: '10', birthYearDigits: '001', communeCode: '9999', actNumber: '00042', registerSeries: '01', key: '07',
+  sex: 'male', indications: '10', birthYearDigits: '001', communeCode: '9999', actNumber: '00042', registerSeries: '01', key: '09',
 };
-const WOMAN = '119859999001230098';
+const WOMAN = '119859999001230005';
 const WOMAN_PARTS = {
-  sex: 'female', indications: '11', birthYearDigits: '985', communeCode: '9999', actNumber: '00123', registerSeries: '00', key: '98',
+  sex: 'female', indications: '11', birthYearDigits: '985', communeCode: '9999', actNumber: '00123', registerSeries: '00', key: '05',
 };
+const INSURED = '900000000180';
+const INSURED_PARTS = { number: '9000000001', key: '80', birthYearDigits: '90' };
 const COMPANY = { entityType: 'morale', year: 2024, sequence: '9000001' };
 const PERSON = { entityType: 'physique', year: 2020, sequence: '9000001' };
 const EMPLOYER = { wilaya: ALGER, sequence: '90000001' };
@@ -310,31 +318,71 @@ const files = {
     nin(WOMAN, WOMAN, WOMAN_PARTS),
     nin(MAN, MAN, MAN_PARTS),
     nin('٢٢٢', '222', NIN_LENGTH),
-    nin('١١٩٨٥٩٩٩٩٠٠١٢٣٠٠٩٨', WOMAN, WOMAN_PARTS),
-    // No key is refused: the first of these passes Luhn, the others do not.
-    ...['05', '00', '07', '16', '99'].map((key) =>
-      nin(`1199099990012300${key}`, `1199099990012300${key}`, { ...WOMAN_PARTS, birthYearDigits: '990', key })),
-    // Other indications tell no sex.
-    nin(`12${MAN.slice(2)}`, `12${MAN.slice(2)}`, { ...MAN_PARTS, sex: undefined, indications: '12' }),
+    nin('١١٩٨٥٩٩٩٩٠٠١٢٣٠٠٠٥', WOMAN, WOMAN_PARTS),
+    // One key fits. With 13 the 18 digits pass Luhn as well, but a key starts with 0.
+    nin('119909999001230005', '119909999001230005', { ...WOMAN_PARTS, birthYearDigits: '990' }),
+    ...['00', '07', '13', '50', '99'].map((key) =>
+      nin(`1199099990012300${key}`, `1199099990012300${key}`, NIN_KEY, { ...WOMAN_PARTS, birthYearDigits: '990', key })),
+    // Two digits swapped, one digit off.
+    nin('100019999000240109', '100019999000240109', NIN_KEY, { ...MAN_PARTS, actNumber: '00024' }),
+    nin('100019999000430109', '100019999000430109', NIN_KEY, { ...MAN_PARTS, actNumber: '00043' }),
+    // Other indications tell no sex, and the rule of their key is not known: 07 would be due after 12.
+    ...['07', '09'].map((key) =>
+      nin(`120019999000420${key.padStart(3, '1')}`, `120019999000420${key.padStart(3, '1')}`, { ...MAN_PARTS, sex: undefined, indications: '12', key })),
     nin(`01${MAN.slice(2)}`, `01${MAN.slice(2)}`, { ...MAN_PARTS, sex: undefined, indications: '01' }),
     // Form.
-    nin('10 001 9999 00042 01 07', MAN, MAN_PARTS),
+    nin('10 001 9999 00042 01 09', MAN, MAN_PARTS),
     nin(`${RLM}${MAN}${ALM}`, MAN, MAN_PARTS),
     nin(`${LRM}${MAN}`, MAN, MAN_PARTS),
     nin(MAN.slice(1), MAN.slice(1), NIN_LENGTH),
     nin(`${MAN}0`, `${MAN}0`, NIN_LENGTH),
     nin(`${MAN.slice(0, 17)}X`, `${MAN.slice(0, 17)}X`, NIN_LENGTH),
-    nin('10-001-9999-00042-01-07', MAN, MAN_PARTS),
-    nin('10.001.9999/00042.01/07', MAN, MAN_PARTS),
+    nin('10-001-9999-00042-01-09', MAN, MAN_PARTS),
+    nin('10.001.9999/00042.01/09', MAN, MAN_PARTS),
     nin('', '', NIN_LENGTH),
+    ninKey('1000199990004201', '09'),
+    ninKey('1100099990000000', '01'),
+    ninKey('10 001 9999 00042 ٠١', '09'),
+    ninKey('100019999000420', NIN_LENGTH),
+    ninKey(MAN, NIN_LENGTH),
+    ninKey('100019999000420X', NIN_LENGTH),
+    ninKey('', NIN_LENGTH),
+    // The social security number.
+    nss(INSURED, INSURED, INSURED_PARTS),
+    nss('90 0000 0001 80', INSURED, INSURED_PARTS),
+    nss(`${RLM}٩٠٠٠٠٠٠٠٠١٨٠`, INSURED, INSURED_PARTS),
+    nss('90.00000001/80', INSURED, INSURED_PARTS),
+    nss('851234567826', '851234567826', { number: '8512345678', key: '26', birthYearDigits: '85' }),
+    ...['81', '08', '00'].map((key) =>
+      nss(`9000000001${key}`, `9000000001${key}`, NSS_KEY, { ...INSURED_PARTS, key })),
+    // The key falls to 09 at a sum of 90 and to 00 at 99. Above, no key is refused.
+    nss('999990900009', '999990900009', { number: '9999909000', key: '09', birthYearDigits: '99' }),
+    nss('999990900000', '999990900000', NSS_KEY, { number: '9999909000', key: '00', birthYearDigits: '99' }),
+    nss('999090909000', '999090909000', { number: '9990909090', key: '00', birthYearDigits: '99' }),
+    nss('999090909001', '999090909001', NSS_KEY, { number: '9990909090', key: '01', birthYearDigits: '99' }),
+    ...['00', '42'].map((key) =>
+      nss(`9999999999${key}`, `9999999999${key}`, { number: '9999999999', key, birthYearDigits: '99' })),
+    nss(INSURED.slice(1), INSURED.slice(1), NSS_LENGTH),
+    nss(`${INSURED}0`, `${INSURED}0`, NSS_LENGTH),
+    nss('NON ASSURE', 'NONASSURE', NSS_LENGTH),
+    nss('N° 900000000180', 'N°900000000180', NSS_LENGTH),
+    nss('', '', NSS_LENGTH),
+    nssKey('9000000001', '80'),
+    nssKey('0000000000', '99'),
+    nssKey('90 0000 0001', '80'),
+    nssKey('9990909090', '00'),
+    nssKey('9999999999', null),
+    nssKey('900000001', NSS_LENGTH),
+    nssKey('90000000018', NSS_LENGTH),
+    nssKey('900000000X', NSS_LENGTH),
   ],
   banking: [
     // The tests of the npm package, with other numbers.
     rib(RIB, RIB, RIB_PARTS),
     rib('99900042100020003079', '99900042100020003079', RIB_KEY, { ...RIB_PARTS, key: '79' }),
     rib('90001', '90001', RIB_LENGTH),
-    ccp('900000000121', '900000000121', { ...CCP_PARTS, bridged: false, rib: RIP }),
-    ccp(RIP, RIP, { ...CCP_PARTS, bridged: true, rib: RIP }),
+    ccp('900000000121', '900000000121', { ...CCP_PARTS, givenKey: 'ccp', bridged: false, rib: RIP }),
+    ccp(RIP, RIP, { ...CCP_PARTS, givenKey: 'rib', bridged: true, rib: RIP }),
     ccp(RIB, RIB, CCP_BRIDGE),
     iban(IBAN, IBAN, IBAN_PARTS),
     iban(`DZ00${RIB}`, `DZ00${RIB}`, IBAN_CHECKSUM, { ...IBAN_PARTS, checkDigits: '00' }),
@@ -364,19 +412,21 @@ const files = {
     ribKey('000-42', '1000.200/030', '78'),
     ribKey('-', '1', RIB_LENGTH),
     ribKey('00B42', '1', RIB_LENGTH),
-    // Each form of a CCP has its own key.
-    ccp('9000000001 61', '900000000161', CCP_KEY, { ...CCP_PARTS, bridged: false }),
+    // A bare CCP has either key, the 20-digit form has the RIB key only.
+    ccp('9000000001 61', '900000000161', { ...CCP_PARTS, givenKey: 'rib', bridged: false, rib: RIP }),
+    ccp('9000000001/61', '900000000161', { ...CCP_PARTS, givenKey: 'rib', bridged: false, rib: RIP }),
+    ccp('9000000001 62', '900000000162', CCP_KEY, { ...CCP_PARTS, bridged: false }),
     ccp('007 99999 9000000001 21', '00799999900000000121', CCP_KEY, { ...CCP_PARTS, bridged: true }),
-    ccp('CCP 9000000001 clé 21', '900000000121', { ...CCP_PARTS, bridged: false, rib: RIP }),
-    ccp(`${RLM}٩٠٠٠٠٠٠٠٠١/٢١`, '900000000121', { ...CCP_PARTS, bridged: false, rib: RIP }),
+    ccp('CCP 9000000001 clé 21', '900000000121', { ...CCP_PARTS, givenKey: 'ccp', bridged: false, rib: RIP }),
+    ccp(`${RLM}٩٠٠٠٠٠٠٠٠١/٢١`, '900000000121', { ...CCP_PARTS, givenKey: 'ccp', bridged: false, rib: RIP }),
     ccp('9876543210 65', '987654321065', {
-      account: '9876543210', ccpKey: '65', ribKey: '82', bridged: false, rib: '00799999987654321082',
+      account: '9876543210', ccpKey: '65', ribKey: '82', givenKey: 'ccp', bridged: false, rib: '00799999987654321082',
     }),
     ccp('900000001 12', '90000000112', {
-      account: '0900000001', ccpKey: '12', ribKey: '53', bridged: false, rib: '00799999090000000153',
+      account: '0900000001', ccpKey: '12', ribKey: '53', givenKey: 'ccp', bridged: false, rib: '00799999090000000153',
     }),
-    ccp('9000000001-21', '900000000121', { ...CCP_PARTS, bridged: false, rib: RIP }),
-    ccp('007.99999.9000000001/61', RIP, { ...CCP_PARTS, bridged: true, rib: RIP }),
+    ccp('9000000001-21', '900000000121', { ...CCP_PARTS, givenKey: 'ccp', bridged: false, rib: RIP }),
+    ccp('007.99999.9000000001/61', RIP, { ...CCP_PARTS, givenKey: 'rib', bridged: true, rib: RIP }),
     // The shortest and the longest.
     ccp('123', '123', CCP_KEY, { account: '0000000001', ccpKey: '04', ribKey: '09', bridged: false }),
     ccp('12', '12', CCP_FORM),
@@ -451,17 +501,38 @@ const dueRibKey = (agencyAndAccount) => twoDigits(97n - (BigInt(agencyAndAccount
 const dueCcpKey = (account) =>
   twoDigits([13, 12, 11, 10, 9, 8, 7, 6, 5, 4].reduce((sum, weight, i) => sum + weight * Number(account[i]), 0) % 100);
 
+// The one digit that brings the Luhn sum of the 18 to a multiple of 10, by trying them all.
+const passesLuhn = (number) =>
+  [...number].reverse().reduce((sum, digit, i) => sum + (i % 2 ? [0, 2, 4, 6, 8, 1, 3, 5, 7, 9][digit] : Number(digit)), 0) % 10 === 0;
+const dueNinKey = (first16) => ['00', '01', '02', '03', '04', '05', '06', '07', '08', '09'].find((key) => passesLuhn(first16 + key));
+const dueNssKey = (first10) => {
+  const key = 99 - [2, 1, 2, 1, 2, 1, 2, 1, 2, 1].reduce((sum, weight, i) => sum + weight * Number(first10[i]), 0);
+  return key < 0 ? null : twoDigits(key);
+};
+
 /** Whether the keys and the error of an expected answer are the ones due. */
 function isRight({ fn, args, expect: { normalized, error, value, ...parts } }) {
   switch (fn) {
+    case 'parseNin':
+      return !parts.key || (error === NIN_KEY) === (/^1[01]/.test(normalized) && parts.key !== dueNinKey(normalized.slice(0, 16)));
+    case 'parseNss': {
+      const due = parts.number && dueNssKey(parts.number);
+      return !due || (error === NSS_KEY) === (parts.key !== due);
+    }
+    case 'computeNinKey':
+      return !value || !/^\d+$/.test(args.first16) || value === dueNinKey(args.first16);
+    case 'computeNssKey':
+      return value === undefined || !/^\d+$/.test(args.first10) || value === dueNssKey(args.first10);
     case 'parseRib':
       return !parts.key || (error === RIB_KEY) === (parts.key !== dueRibKey(parts.agency + parts.account));
     case 'parseCcp': {
       if (!parts.account) return error !== CCP_KEY;
       const ribKey = dueRibKey(`99999${parts.account}`);
       const ccpKey = dueCcpKey(parts.account);
-      const wrong = normalized.slice(-2) !== (parts.bridged ? ribKey : ccpKey);
-      return parts.ribKey === ribKey && parts.ccpKey === ccpKey && (error === CCP_KEY) === wrong
+      const given = normalized.slice(-2);
+      const kind = !parts.bridged && given === ccpKey ? 'ccp' : given === ribKey ? 'rib' : undefined;
+      const wrong = kind === undefined;
+      return parts.ribKey === ribKey && parts.ccpKey === ccpKey && parts.givenKey === kind && (error === CCP_KEY) === wrong
         && parts.rib === (wrong ? undefined : `00799999${parts.account}${ribKey}`);
     }
     case 'parseIban': {

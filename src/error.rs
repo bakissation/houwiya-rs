@@ -10,6 +10,12 @@ pub enum IdError {
     NisLength,
     /// A NIN is not 18 digits.
     NinLength,
+    /// The key of a NIN that starts with 10 or 11 is not the one due.
+    NinKey,
+    /// A social security number is not 12 digits.
+    NssLength,
+    /// The key of a social security number is not the one due.
+    NssKey,
     /// A RIB is not 20 digits, or an agency or an account does not fit in one.
     RibLength,
     /// The key of a RIB is not the one due.
@@ -18,7 +24,7 @@ pub enum IdError {
     CcpBridge,
     /// A CCP is neither an account with its key nor 20 digits, or its account is all zeros.
     CcpForm,
-    /// The key of a CCP is not the one due for the form it is given in.
+    /// The key of a CCP is neither of the two its account has or, in the 20-digit form, not the RIB key.
     CcpKey,
     /// An IBAN is not `DZ` and 22 digits.
     IbanForm,
@@ -38,6 +44,9 @@ impl IdError {
             Self::NifLength => "NIF must be 15 to 20 digits",
             Self::NisLength => "NIS must be 15 digits (or 18 for a secondary establishment)",
             Self::NinLength => "NIN must be 18 digits",
+            Self::NinKey => "Invalid NIN key",
+            Self::NssLength => "Social security number must be 12 digits",
+            Self::NssKey => "Invalid social security number key",
             Self::RibLength => "RIB must be 20 digits",
             Self::RibKey => "Invalid RIB key (mod-97)",
             Self::CcpBridge => {

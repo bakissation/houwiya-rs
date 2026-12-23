@@ -1,8 +1,23 @@
+use core::fmt;
+
 use crate::IdError;
+
+/// These numbers are personal data: `Debug`, which ends up in logs, never prints one.
+macro_rules! no_digits {
+    ($type:ident) => {
+        impl core::fmt::Debug for $type {
+            fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+                f.debug_struct(stringify!($type)).finish_non_exhaustive()
+            }
+        }
+    };
+}
 
 /// What was read of an identifier. A bad value is an answer, not a failure: a wrong key still gives
 /// the parts.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+///
+/// Its `Debug` gives the length and the error, never the number.
+#[derive(Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub struct Parsed<P> {
     /// ASCII digits and capitals, without separators: the form to store and compare.
@@ -37,5 +52,14 @@ impl<P> Parsed<P> {
             error: Some(error),
             parts: None,
         }
+    }
+}
+
+impl<P> fmt::Debug for Parsed<P> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Parsed")
+            .field("length", &self.normalized.chars().count())
+            .field("error", &self.error)
+            .finish_non_exhaustive()
     }
 }

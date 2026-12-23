@@ -3,7 +3,7 @@ use crate::text;
 use crate::{IdError, Parsed};
 
 /// The parts of an IBAN.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub struct Iban {
     /// Always `DZ`.
@@ -13,6 +13,8 @@ pub struct Iban {
     /// The other 20: the RIB.
     pub rib: String,
 }
+
+no_digits!(Iban);
 
 /// Reads an Algerian IBAN: `DZ`, two check digits from 02 to 98 (ISO 13616) and the RIB.
 ///
