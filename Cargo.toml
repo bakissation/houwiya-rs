@@ -1,0 +1,21 @@
+[package]
+name = "houwiya"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+authors = ["Abdelbaki Berkati"]
+license = "MIT"
+description = "Read and check Algerian identifiers: NIF, NIS, NIN, RC, RIB, CCP, IBAN and the CNAS employer number, with their keys, their parts and the 69 wilayas"
+repository = "https://github.com/bakissation/houwiya-rs"
+readme = "README.md"
+keywords = ["algeria", "nif", "rib", "iban", "validation"]
+categories = ["finance", "parser-implementations"]
+include = ["/src", "/tests", "/vectors/*.json", "!/vectors/package*.json", "/README.md", "/LICENSE"]
+
+[dev-dependencies]
+proptest = { version = "1.11", default-features = false, features = ["std"] }
+serde_json = "1"
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
