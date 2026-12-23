@@ -16,7 +16,7 @@ pub enum CcpKeyKind {
 }
 
 /// The parts of a CCP.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub struct Ccp {
     /// 10 digits.
@@ -34,6 +34,8 @@ pub struct Ccp {
     /// wrong, because the account may be the part that was mistyped.
     pub rib: Option<String>,
 }
+
+no_digits!(Ccp);
 
 /// Reads a CCP, the number of a postal account, in either of its forms. Anything but digits is
 /// skipped.

@@ -2,7 +2,7 @@ use crate::text;
 use crate::{IdError, Parsed, Wilaya, lookup_wilaya};
 
 /// The parts of a CNAS employer number.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub struct CnasEmployer {
     /// From the first two digits.
@@ -10,6 +10,8 @@ pub struct CnasEmployer {
     /// The other eight.
     pub sequence: String,
 }
+
+no_digits!(CnasEmployer);
 
 /// Reads the number the CNAS gives to an employer: 10 digits, often written `16.900.000.01`. The form
 /// alone is checked.

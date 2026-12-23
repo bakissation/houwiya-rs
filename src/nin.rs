@@ -12,7 +12,7 @@ pub enum Sex {
 }
 
 /// The parts of a NIN.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub struct Nin {
     /// From the first two digits, when they are 10 or 11.
@@ -31,6 +31,8 @@ pub struct Nin {
     /// Digits 17 and 18: the control key. See [`compute_nin_key`].
     pub key: String,
 }
+
+no_digits!(Nin);
 
 /// Reads a NIN, the national identification number of a person: 18 digits.
 ///

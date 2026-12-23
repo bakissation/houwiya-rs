@@ -2,7 +2,7 @@ use crate::text;
 use crate::{IdError, Parsed, Wilaya, lookup_wilaya};
 
 /// The parts of a NIS.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub struct Nis {
     /// Digits 5 and 6. The place is seen on papers, not given by the decree.
@@ -12,6 +12,8 @@ pub struct Nis {
     /// Digits 16 to 18, for a secondary establishment.
     pub secondary_suffix: Option<String>,
 }
+
+no_digits!(Nis);
 
 /// Reads a NIS, the statistical number: 15 digits, or 18 for a secondary establishment (décret
 /// 97-396, art. 4 and 5).

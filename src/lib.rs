@@ -1,5 +1,8 @@
 #![doc = include_str!("../README.md")]
 
+#[macro_use]
+mod parsed;
+
 mod ccp;
 mod checksums;
 mod cnas;
@@ -10,7 +13,6 @@ mod nif;
 mod nin;
 mod nis;
 mod nss;
-mod parsed;
 mod rc;
 mod rib;
 mod text;

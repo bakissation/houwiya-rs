@@ -3,7 +3,7 @@ use crate::text;
 use crate::{IdError, Parsed};
 
 /// The parts of a RIB.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub struct Rib {
     /// 3 digits, 007 for Algérie Poste.
@@ -15,6 +15,8 @@ pub struct Rib {
     /// The last 2 digits, as given.
     pub key: String,
 }
+
+no_digits!(Rib);
 
 /// Reads a RIB, the number of a bank account: bank, agency, account and key, 20 digits. Anything
 /// else in the text is skipped.

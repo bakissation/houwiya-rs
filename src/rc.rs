@@ -12,7 +12,7 @@ pub enum EntityType {
 }
 
 /// The parts of an RC, as far as they were found: an RC that is refused may still give some.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+#[derive(Clone, Default, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub struct Rc {
     /// From the letter.
@@ -24,6 +24,8 @@ pub struct Rc {
     /// The wilaya, when its code is written beside the number.
     pub wilaya: Option<Wilaya>,
 }
+
+no_digits!(Rc);
 
 /// Reads an RC, the number in the trade register.
 ///

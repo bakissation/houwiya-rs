@@ -2,7 +2,7 @@ use crate::text;
 use crate::{IdError, Parsed};
 
 /// The parts of a social security number.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub struct Nss {
     /// The first 10 digits, without the key.
@@ -12,6 +12,8 @@ pub struct Nss {
     /// Digits 1 and 2: the last two of the year of birth, as observed.
     pub birth_year_digits: String,
 }
+
+no_digits!(Nss);
 
 /// Reads the number that the social security gives to an insured person: 10 digits and a key of two.
 ///

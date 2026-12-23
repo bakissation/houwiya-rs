@@ -52,7 +52,7 @@ assert_eq!(ccp.rib.as_deref(), Some("00799999900000000161"));
 ```
 
 A valid number is well formed. Nothing here tells whether it was ever given to someone. These numbers are personal
-data: keep them out of your logs.
+data: `Debug` prints none of them, and `normalized` should stay out of your logs too.
 
 ## Who maintains it
 

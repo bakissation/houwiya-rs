@@ -161,3 +161,30 @@ fn wilayas_are_in_order_and_found_by_code() {
         assert_eq!(lookup_wilaya(wilaya.code), Some(*wilaya));
     }
 }
+
+/// A number in a log is a leak: `Debug` prints none, right or wrong.
+#[test]
+fn debug_prints_no_number() {
+    macro_rules! hidden {
+        ($($parse:ident($text:literal)),* $(,)?) => {$(
+            let parsed = $parse($text);
+            assert!(parsed.parts.is_some(), "{}", stringify!($parse));
+            for shown in [format!("{parsed:?}"), format!("{:?}", parsed.parts)] {
+                let digits = shown.chars().filter(char::is_ascii_digit).count();
+                assert!(digits <= 2, "{shown}");
+            }
+        )*};
+    }
+    hidden!(
+        parse_nif("100020003000407"),
+        parse_nis("000016101010101"),
+        parse_nin("119859999001230005"),
+        parse_nin("119859999001230006"),
+        parse_nss("900000000180"),
+        parse_rc("16/00-9000001 B 21"),
+        parse_cnas_employer("16.900.000.01"),
+        parse_rib("99900042100020003078"),
+        parse_ccp("9000000001 21"),
+        parse_iban("DZ9599900042100020003078"),
+    );
+}
