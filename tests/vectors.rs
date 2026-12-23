@@ -4,9 +4,10 @@ use std::fs;
 use std::path::Path;
 
 use houwiya::{
-    CnasEmployer, EntityType, IdError, Parsed, Sex, Wilaya, compute_ccp_key, compute_rib_key,
-    format_iban, format_rib, lookup_wilaya, parse_ccp, parse_cnas_employer, parse_iban, parse_nif,
-    parse_nin, parse_nis, parse_rc, parse_rib,
+    CcpKeyKind, CnasEmployer, EntityType, IdError, Parsed, Sex, Wilaya, compute_ccp_key,
+    compute_nin_key, compute_nss_key, compute_rib_key, format_iban, format_rib, lookup_wilaya,
+    parse_ccp, parse_cnas_employer, parse_iban, parse_nif, parse_nin, parse_nis, parse_nss,
+    parse_rc, parse_rib,
 };
 use serde_json::{Value, json};
 
@@ -62,6 +63,13 @@ fn answer(function: &str, args: &Value) -> Value {
                 "key": nin.key,
             })
         }),
+        "parseNss" => read(parse_nss(text()), |nss| {
+            json!({
+                "number": nss.number,
+                "key": nss.key,
+                "birthYearDigits": nss.birth_year_digits,
+            })
+        }),
         "parseRc" => read(parse_rc(text()), |rc| {
             let entity_type = rc.entity_type.map(|entity_type| match entity_type {
                 EntityType::Physique => "physique",
@@ -88,10 +96,16 @@ fn answer(function: &str, args: &Value) -> Value {
             })
         }),
         "parseCcp" => read(parse_ccp(text()), |ccp| {
+            let given_key = ccp.given_key.map(|kind| match kind {
+                CcpKeyKind::Ccp => "ccp",
+                CcpKeyKind::Rib => "rib",
+                _ => panic!("unknown key {kind:?}"),
+            });
             json!({
                 "account": ccp.account,
                 "ccpKey": ccp.ccp_key,
                 "ribKey": ccp.rib_key,
+                "givenKey": given_key,
                 "bridged": ccp.bridged,
                 "rib": ccp.rib,
             })
@@ -104,6 +118,11 @@ fn answer(function: &str, args: &Value) -> Value {
             })
         }),
         "computeRibKey" => computed(compute_rib_key(arg("agency"), arg("account"))),
+        "computeNinKey" => computed(compute_nin_key(arg("first16"))),
+        "computeNssKey" => match compute_nss_key(arg("first10")) {
+            Ok(key) => json!({ "value": key }),
+            Err(error) => computed(Err(error)),
+        },
         "computeCcpKey" => computed(compute_ccp_key(arg("account"))),
         "lookupWilaya" => json!({ "value": lookup_wilaya(arg("code")).map(wilaya) }),
         "formatRib" => json!({ "value": format_rib(text()) }),

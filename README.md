@@ -7,14 +7,16 @@ Reads and checks the identifiers of Algerian companies and people. Every parser 
 |---|---|---|---|
 | NIF, tax | `parse_nif` | form | core, extension |
 | NIS, statistics | `parse_nis` | form | wilaya, commune, secondary suffix |
-| NIN, person | `parse_nin` | form | sex, birth year, commune, birth act, register, key |
+| NIN, person | `parse_nin` | key, after 10 or 11 | sex, birth year, commune, birth act, register, key |
+| Social security number, person | `parse_nss` | key | number, key, birth year |
 | RC, trade register | `parse_rc` | form | person or company, year, sequence, wilaya |
 | RIB, bank account | `parse_rib` | key | bank, agency, account, key |
-| CCP and RIP, postal account | `parse_ccp` | key of either form | account, both keys, RIB |
+| CCP and RIP, postal account | `parse_ccp` | key | account, both keys, the one given, RIB |
 | IBAN (`DZ`) | `parse_iban` | check digits | check digits, RIB |
 | CNAS, employer | `parse_cnas_employer` | form | wilaya, sequence |
 
-- **No invented check**: the NIF, NIS and NIN hold a key whose formula is not public, so only their form is checked.
+- **No invented check**: the NIF and the NIS hold a key whose formula is not known, so only their form is checked.
+- **Observed keys, said so**: no official text gives the key of a NIN, of a social security number or of a CCP. Each rule was checked on real numbers, and a number outside what was seen is not refused on its key.
 - **As people write them**: Arabic and Persian digits, `أ` and `ب` in an RC, spaces, dots, slashes, hyphens and invisible direction marks.
 - **One form to store**: `normalized` is the one to compare, except for an RC and a CCP, which have several. Compare the parts of these two.
 - **Never a panic**: a bad value is an answer, and a wrong key still gives the parts. No dependency.
@@ -27,7 +29,7 @@ cargo add houwiya
 ```
 
 ```rust
-use houwiya::{EntityType, IdError, compute_rib_key, format_rib, lookup_wilaya, parse_ccp, parse_rc, parse_rib};
+use houwiya::{CcpKeyKind, EntityType, IdError, compute_rib_key, format_rib, lookup_wilaya, parse_ccp, parse_rc, parse_rib};
 
 let rc = parse_rc("٢٤ ب 9000001 - 00/16");
 assert!(rc.is_valid());
@@ -43,8 +45,9 @@ assert_eq!(rib.parts.unwrap().agency, "00042");
 assert_eq!(compute_rib_key("00042", "1000200030").unwrap(), "78");
 assert_eq!(format_rib("99900042100020003078"), "999 00042 1000200030 78");
 
-// A postal account has two keys: one behind the bare account, one at the end of its RIB.
+// A postal account has two keys, and a bare account is printed with one or the other.
 let ccp = parse_ccp("9000000001 21").parts.unwrap();
+assert_eq!(parse_ccp("9000000001/61").parts.unwrap().given_key, Some(CcpKeyKind::Rib));
 assert_eq!(ccp.rib.as_deref(), Some("00799999900000000161"));
 ```
 
