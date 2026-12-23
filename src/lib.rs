@@ -1,20 +1,27 @@
 #![doc = include_str!("../README.md")]
 
+mod ccp;
+mod checksums;
 mod cnas;
 mod error;
+mod iban;
 mod nif;
 mod nin;
 mod nis;
 mod parsed;
 mod rc;
+mod rib;
 mod text;
 mod wilaya;
 
+pub use ccp::{Ccp, compute_ccp_key, parse_ccp};
 pub use cnas::{CnasEmployer, parse_cnas_employer};
 pub use error::IdError;
+pub use iban::{Iban, parse_iban};
 pub use nif::{Nif, parse_nif};
 pub use nin::{Nin, Sex, parse_nin};
 pub use nis::{Nis, parse_nis};
 pub use parsed::Parsed;
 pub use rc::{EntityType, Rc, parse_rc};
+pub use rib::{Rib, compute_rib_key, parse_rib};
 pub use wilaya::{WILAYAS, Wilaya, lookup_wilaya};

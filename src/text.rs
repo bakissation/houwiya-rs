@@ -21,6 +21,13 @@ pub(crate) fn digits(text: &str) -> String {
     text.chars().filter_map(ascii_digit).collect()
 }
 
+/// A number of at most `width` digits, with its leading zeros.
+pub(crate) fn padded(text: &str, width: usize) -> Option<String> {
+    let number = compact(text);
+    let fits = (1..=width).contains(&number.len()) && is_digits(&number);
+    fits.then(|| format!("{number:0>width$}"))
+}
+
 pub(crate) fn is_digits(text: &str) -> bool {
     text.bytes().all(|b| b.is_ascii_digit())
 }
