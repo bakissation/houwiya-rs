@@ -6,6 +6,7 @@ mod nif;
 mod nin;
 mod nis;
 mod parsed;
+mod rc;
 mod text;
 mod wilaya;
 
@@ -15,4 +16,5 @@ pub use nif::{Nif, parse_nif};
 pub use nin::{Nin, Sex, parse_nin};
 pub use nis::{Nis, parse_nis};
 pub use parsed::Parsed;
+pub use rc::{EntityType, Rc, parse_rc};
 pub use wilaya::{WILAYAS, Wilaya, lookup_wilaya};
