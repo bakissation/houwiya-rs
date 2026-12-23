@@ -1,0 +1,18 @@
+{
+  "cases": [
+    {"fn":"formatRib","args":{"text":"99900042100020003078"},"expect":{"value":"999 00042 1000200030 78"}},
+    {"fn":"formatRib","args":{"text":"90001"},"expect":{"value":"90001"}},
+    {"fn":"formatIban","args":{"text":"DZ9599900042100020003078"},"expect":{"value":"DZ95 9990 0042 1000 2000 3078"}},
+    {"fn":"formatIban","args":{"text":"dz95 99900042"},"expect":{"value":"DZ95 9990 0042"}},
+    {"fn":"formatRib","args":{"text":"999-00042-1000200030-11"},"expect":{"value":"999 00042 1000200030 11"}},
+    {"fn":"formatRib","args":{"text":"\u200f٩٩٩٠٠٠٤٢١٠٠٠٢٠٠٠٣٠٧٨"},"expect":{"value":"999 00042 1000200030 78"}},
+    {"fn":"formatRib","args":{"text":"RIB n° 12"},"expect":{"value":"12"}},
+    {"fn":"formatRib","args":{"text":""},"expect":{"value":""}},
+    {"fn":"formatIban","args":{"text":"dz95 9990 0042 1000 2000 307"},"expect":{"value":"DZ95 9990 0042 1000 2000 307"}},
+    {"fn":"formatIban","args":{"text":"\u200fdz٩٥\u00a0٩"},"expect":{"value":"DZ95 9"},"npm":{"value":"\u200fDZ9 59"}},
+    {"fn":"formatIban","args":{"text":"DZ95-9990.0042/1000 2000 3078"},"expect":{"value":"DZ95 9990 0042 1000 2000 3078"},"npm":{"value":"DZ95 -999 0.00 42/1 0002 0003 078"}},
+    {"fn":"formatIban","args":{"text":"abcdefghi"},"expect":{"value":"ABCD EFGH I"}},
+    {"fn":"formatIban","args":{"text":"DZ😀00021"},"expect":{"value":"DZ😀0 0021"},"npm":{"value":"DZ😀 0002 1"}},
+    {"fn":"formatIban","args":{"text":""},"expect":{"value":""}}
+  ]
+}
